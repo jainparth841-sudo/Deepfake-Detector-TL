@@ -85,4 +85,45 @@ To develop an AI-based system that detects deepfake images and videos using deep
 ### Expected Outcome
 An interactive web application that identifies potentially manipulated images and videos.
 
+## Image Processing and Face Detection
 
+### Setup
+
+Create and activate a virtual environment:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+Install the project dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+### Face Detection
+
+The project currently uses OpenCV and MediaPipe to detect faces in an image.
+
+The face detection module:
+- Loads an input image.
+- Detects faces using MediaPipe.
+- Converts normalized bounding-box coordinates into pixel coordinates.
+- Crops and saves each detected face.
+- Supports multiple faces in one image.
+- Handles images in which no faces are detected.
+
+### Run
+
+First, put an image containing one or more faces inside data/sample/ and name it face.jpg.
+
+Run the following command from the project root:
+
+python src/face_detection.py
+
+The program detects faces in the image, crops each detected face and saves the results in data/processed/. It also saves a copy of the original image with bounding boxes drawn around the detected faces.
+
+If no face is found, the program prints a message and returns an empty list.
+
+Note: Currently, the project supports image preprocessing and face detection. The deepfake classification and video processing modules will be added in the next stages.

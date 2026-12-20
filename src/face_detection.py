@@ -1,82 +1,104 @@
+
 import cv2
 import mediapipe as mp
 from pathlib import Path
 
-# 1. Load the image
-image_path = "data/sample/face.jpg"
-image = cv2.imread(image_path)
 
-if image is None:
-    print("Error: Image not found!")
-    exit()
+def detect_and_crop_faces(image_path, output_dir):
 
-# 2. Get image dimensions
-height, width, _ = image.shape
+    # 1. Read image
+    image = cv2.imread(str(image_path))
 
-# 3. Initialize MediaPipe face detector
-mp_face_detection = mp.solutions.face_detection
+    if image is None:
+        print("Error: Image not found!")
+        return []
 
-face_detector = mp_face_detection.FaceDetection(
-    model_selection=1,  #short range --> 0 , full range --> 1
-    min_detection_confidence=0.5 #min confidence for a detection to be accepted
-)
+    height, width, _ = image.shape
 
-# 4. Convert BGR image to RGB
-rgb_image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+    # 2. Initialize face detector
+    mp_face_detection = mp.solutions.face_detection
 
-# 5. Detect faces
-results = face_detector.process(rgb_image)
-
-# 6. Create output directory
-output_dir = Path("data/processed")
-output_dir.mkdir(parents=True, exist_ok=True)
-
-if results.detections:
-
-    for i, detection in enumerate(results.detections):
-
-        # Get bounding box
-        bbox = detection.location_data.relative_bounding_box
-
-        x = int(bbox.xmin * width)
-        y = int(bbox.ymin * height)
-        w = int(bbox.width * width)
-        h = int(bbox.height * height)
-
-        # Keep coordinates inside image boundaries
-        x1 = max(0, x)
-        y1 = max(0, y)
-        x2 = min(width, x + w)
-        y2 = min(height, y + h)
-
-        # Draw bounding box
-        cv2.rectangle(
-            image,
-            (x1, y1),
-            (x2, y2),
-            (0, 255, 0),
-            2
-        )
-
-        # Crop face
-        face = image[y1:y2, x1:x2]
-
-        # Save cropped face
-        cv2.imwrite(
-            str(output_dir / f"face_{i + 1}.jpg"),
-            face
-        )
-
-        print(f"Face {i + 1} detected and saved!")
-
-    # Save image with bounding boxes
-    cv2.imwrite(
-        str(output_dir / "detected_faces.jpg"),
-        image
+    face_detector = mp_face_detection.FaceDetection(
+        model_selection=1,
+        min_detection_confidence=0.5
     )
 
-else:
-    print("No faces detected!")
+    # 3. Convert BGR to RGB
+    rgb_image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 
-# 7. Release detector
-face_detector.close()
+    # 4. Detect faces
+    results = face_detector.process(rgb_image)
+
+    # 5. Create output directory
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    cropped_faces = []
+
+    # 6. Process detected faces
+    if results.detections:
+
+        for i, detection in enumerate(results.detections):
+
+            bbox = detection.location_data.relative_bounding_box
+
+            x = int(bbox.xmin * width)
+            y = int(bbox.ymin * height)
+            w = int(bbox.width * width)
+            h = int(bbox.height * height)
+
+            # Clip coordinates to image boundaries
+            x1 = max(0, x)
+            y1 = max(0, y)
+            x2 = min(width, x + w)
+            y2 = min(height, y + h)
+
+            # Skip invalid crops
+            if x2 <= x1 or y2 <= y1:
+                continue
+
+            # Draw bounding box
+            cv2.rectangle(
+                image,
+                (x1, y1),
+                (x2, y2),
+                (0, 255, 0),
+                2
+            )
+
+            # Crop face from original image
+            face = image[y1:y2, x1:x2].copy()
+
+            cropped_faces.append(face)
+
+            # Save cropped face
+            cv2.imwrite(
+                str(output_dir / f"face_{i + 1}.jpg"),
+                face
+            )
+
+            print(f"Face {i + 1} detected and saved!")
+
+        cv2.imwrite(
+            str(output_dir / "detected_faces.jpg"),
+            image
+        )
+
+    else:
+        print("No faces detected!")
+
+    # 7. Release detector resources
+    face_detector.close()
+
+    return cropped_faces
+
+
+# Run the function
+if __name__ == "__main__":
+
+    faces = detect_and_crop_faces(
+        "data/sample/mult_faces.jpg",
+        "data/processed"
+    )
+
+    print("Total faces detected:", len(faces))

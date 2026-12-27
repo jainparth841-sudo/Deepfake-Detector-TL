@@ -3,7 +3,6 @@ from pathlib import Path
 from community_forensics_model import predict_image
 
 
-# Dataset folders
 base_dir = Path("data/sample/image")
 
 real_dir = base_dir / "real"

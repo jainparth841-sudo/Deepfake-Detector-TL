@@ -97,7 +97,7 @@ def detect_and_crop_faces(image_path, output_dir):
 if __name__ == "__main__":
 
     faces = detect_and_crop_faces(
-        "data/sample/image/mult_faces.jpg",
+        "data/sample/image/face_1.jpg",
         "data/processed/image"
     )
 
